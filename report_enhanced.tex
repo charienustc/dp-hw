@@ -13,7 +13,6 @@
 \ctexset{section={format=\large\bfseries\color{ink},beforeskip=1.2ex,afterskip=.5ex}}
 \setlength{\parskip}{.32em}\setlength{\parindent}{2em}\renewcommand{\arraystretch}{1.18}
 \captionsetup{font=small,labelfont=bf,labelsep=quad,skip=4pt}
-\newcommand{\topic}[1]{\par\noindent\textbf{#1}\quad}
 \begin{document}
 \thispagestyle{plain}
 \begin{center}
@@ -22,7 +21,7 @@
 {\small 代码仓库\quad @@REPO@@}
 \end{center}
 
-\topic{摘要}促销短信和正常通知有时使用相同的词。单凭“优惠”或“会员”，很难判断一条短信的主要目的是推广还是告知。字符卷积在原测试集的未见模板上得到 @@OLDCNN@@\% 的垃圾类 F1；加入中文预训练模型后，同一组短信达到 @@NOVEL@@\%。但这一模型在另一份语料中误拦 @@EXTFP@@ 条正常短信。引入第二份语料的训练样本后，在新留出的 2000 条短信上，误拦由 @@FRESHOLDFP@@ 条降至 @@FRESHFP@@ 条，最终 F1 为 @@FRESHF@@\%。
+促销广告和正常的会员通知都可能提到“优惠”。模型能否区分两者，取决于它怎样理解这些词在整条短信中的作用。在原测试集的未见模板上，多尺度字符卷积的垃圾类 F1 为 @@OLDCNN@@\%，结合字符特征和中文预训练模型的@@SELECTED@@达到 @@NOVEL@@\%。将后者用于另一份语料时，它误拦了 @@EXTFP@@ 条正常短信。加入这份语料的样本重新训练后，在另行留出的 2000 条短信上，误拦从 @@FRESHOLDFP@@ 条降至 @@FRESHFP@@ 条，垃圾类 F1 达到 @@FRESHF@@\%。
 
 \section{数据与评测设计}
 主语料采用公开的中文正常短信和垃圾短信~\cite{primary}。统一字符格式、大小写和空白，合并重复正文。把网址和数字串替换为占位符得到模板键，同一键的短信分到同一组。排除标签冲突的组后，从原训练文件按类别比例分组划分出 @@NTRAIN@@ 条训练短信和 @@NVAL@@ 条验证短信。测试沿用原划分，@@NTEST@@ 条中有 @@NNOVEL@@ 条的模板键在训练和验证中均未出现。
@@ -49,13 +48,13 @@
 \end{tikzpicture}
 \captionof{figure}{三条分类路径。融合实验取线性基线和 MacBERT 的垃圾类分数加权平均。}
 \end{center}
-\topic{字符特征}线性基线用字符 1--3 元组的 TF-IDF，逻辑回归的正则参数 $C=4$。TextCNN 参考 Kim~\cite{kim} 的并行卷积，将输入改为字符，最多保留前 @@WIDTH@@ 个字符。宽度 2、3、5 各取 64 个通道，屏蔽填充窗口后池化、拼接为 192 维，最后经线性层和 Sigmoid 分类。单尺度对照只用宽度 3，通道增至 192，以保持输出维度相同。
+线性基线将连续 1 至 3 个字符的片段转换为 TF-IDF 特征，再用逻辑回归分类，正则参数为 $C=4$。TextCNN 沿用 Kim~\cite{kim} 的并行卷积结构，以短信的前 @@WIDTH@@ 个字符为输入。宽度为 2、3、5 的卷积各有 64 个通道，屏蔽填充窗口后分别做最大池化，再拼接成 192 维向量，经线性层和 Sigmoid 得到垃圾类分数。为单独考察窗口宽度的影响，单尺度模型只保留宽度 3，将通道数增至 192，使两种模型的输出维度相同。
 
-\topic{上下文表示}采用 Cui 等人的中文 MacBERT-base 公开权重~\cite{macbert,weights}。输入含特殊符号最多 160 个词元，12 层编码器输出的 [CLS] 表示经池化、Dropout 和二分类层得到分数。分类层随机初始化，编码器与分类层一起微调。另设融合分数 $p=w p_{\mathrm{MacBERT}}+(1-w)p_{\mathrm{LR}}$，检验稀疏字符特征是否仍有补充作用。
+为了利用整条短信的上下文，实验引入 Cui 等人的中文 MacBERT-base 公开权重~\cite{macbert,weights}。每条输入最多 160 个词元，含特殊符号。12 层编码器输出的 [CLS] 表示经池化、Dropout 和二分类层得到垃圾类分数。分类层随机初始化，与编码器一起微调。将这一分数与逻辑回归的分数加权平均，得到 $p=w p_{\mathrm{MacBERT}}+(1-w)p_{\mathrm{LR}}$，可以检验字符片段特征能否进一步改善分类。
 
 \newpage
 \section{单语料训练与模型选择}
-\topic{实验环境}@@HARDWARE@@，Python @@PY@@、PyTorch @@TORCH@@、scikit-learn @@SK@@、Transformers 4.45.2。两种卷积网络使用相同划分、词表和优化器，MacBERT 使用随权重发布的词表。
+实验平台为 @@HARDWARE@@。训练和评测使用 Python @@PY@@、PyTorch @@TORCH@@、scikit-learn @@SK@@ 和 Transformers 4.45.2。两种卷积网络共用数据划分、字符词表和优化器设置，MacBERT 使用随预训练权重发布的词表。
 
 \begin{center}\captionof{table}{训练参数与最佳权重的选取规则}
 {\small\begin{tabularx}{\linewidth}{@{}lXX@{}}\toprule
@@ -77,9 +76,9 @@
 \end{axis}\end{tikzpicture}
 \captionof{figure}{种子 42 的逐轮验证结果。两图分别标出各模型实际训练的轮次。}
 \end{center}
-\topic{从权重到决策}垃圾类 F1 为 $2TP/(2TP+FP+FN)$。在验证集上以 0.01 为步长搜索 0.05 至 0.95 的分类阈值，F1 相同时优先减少误拦。融合权重只比较 0.25、0.50 和 0.75，对应验证 F1 为 @@GRID@@。主实验预先固定种子 42，按验证集选出@@SELECTED@@，阈值 @@THRESH@@。确定方案后锁定权重和阈值，再对两个测试集预测。
+选定训练轮次后，在验证集上以 0.01 为步长比较 0.05 至 0.95 的分类阈值。以垃圾短信为正类，按 $F_1=2TP/(2TP+FP+FN)$ 评分，得分相同时优先选择误拦较少的阈值。MacBERT 的融合权重取 0.25、0.50 和 0.75 时，验证 F1 分别为 @@GRID@@。主实验预先固定随机种子 42，按验证结果选出@@SELECTED@@，分类阈值为 @@THRESH@@。随后用选定的权重和阈值在两个测试集上预测。
 
-\topic{随机种子}保持数据划分不变，将初始化和训练顺序的种子换为 73、101，各自按相同验证规则选轮次和阈值。表中 F1 均值以百分数表示，样本标准差以百分点表示。融合沿用种子 42 选出的权重 $w=@@WEIGHT@@$。
+为检验结果对初始化和训练顺序的敏感程度，在相同数据划分上用种子 73 和 101 重复训练。每次均按同一验证规则选择轮次和分类阈值，融合权重沿用种子 42 选出的 $w=@@WEIGHT@@$。表中汇总三次训练的 F1 均值（百分数）和样本标准差（百分点）。
 \begin{center}\captionof{table}{三个种子下的垃圾类 F1（\%，均值 $\pm$ 标准差）}
 {\small\begin{tabular*}{.96\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}\toprule
 模型 & 验证集 & 完整测试集 & 未见模板 & 第二份语料\\\midrule
@@ -95,20 +94,20 @@
 \cmidrule(lr){4-7} 模型 & 阈值 & 验证 F1 & 准确率 & 精确率 & 召回率 & F1 & F1 & F1\\\midrule
 @@SCORES@@
 \bottomrule\end{tabular*}}\end{center}
-\topic{原语料}在未见模板上，@@SELECTED@@将正常短信误拦从 @@OLDFP@@ 条变为 @@NEWFP@@ 条，垃圾短信漏检从 @@OLDFN@@ 条变为 @@NEWFN@@ 条。两者 F1 相差 @@DELTA@@ 个百分点。以模板为单位配对重抽样 5000 次，差值的 95\% 百分位区间为 @@INTERVAL@@ 个百分点。该区间反映测试样本的抽样波动，训练随机性的影响另见上页。
+在原测试集的未见模板上，多尺度 TextCNN 误拦了 @@OLDFP@@ 条正常短信，漏掉了 @@OLDFN@@ 条垃圾短信。@@SELECTED@@把两类错误分别降至 @@NEWFP@@ 条和 @@NEWFN@@ 条，垃圾类 F1 提高了 @@DELTA@@ 个百分点。以模板为单位对两组预测做 5000 次配对重抽样，F1 差值的 95\% 百分位区间为 @@INTERVAL@@ 个百分点，反映了测试样本抽取带来的不确定性。
 \begin{center}\captionof{table}{@@SELECTED@@在固定阈值 @@THRESH@@ 下的混淆矩阵}
 {\small\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrr@{}}\toprule
 范围 & 正常放行 & 正常误拦 & 垃圾漏检 & 垃圾拦截 & 误拦率 & 漏检率\\\midrule
 @@ERRORROWS@@
 \bottomrule\end{tabular*}}\end{center}
-\topic{跨库误拦}第一次跨库测试时，@@SELECTED@@拦住了 1000 条垃圾短信中的 @@EXTTP@@ 条，也拦下了 @@EXTFP@@ 条正常短信。线性基线误拦 @@EXTLRFP@@ 条，跨库 F1 反而最高。原验证集选出的阈值在新语料上倾向于判为垃圾。原测试集中也能看到边界模糊的例子。@@EXAMPLES@@
+沿用同一阈值进行第一次跨库测试时，@@SELECTED@@在 1000 条垃圾短信中识别出 @@EXTTP@@ 条，却也把 @@EXTFP@@ 条正常短信判为垃圾。线性基线误拦 @@EXTLRFP@@ 条，在这批短信上取得了最高的 F1。回看原测试集的错例，通知与推广出现在同一条短信中时，模型也容易误判。@@EXAMPLES@@
 
 \section{混合训练与重新留测}
 第一批跨库测试暴露出误拦后，另从第二份语料抽取每类 3000 条训练、500 条验证、1000 条重新留测。抽样前统一数字和常见脱敏占位符，移除标点，把同一简化模板视为一组。排除主语料和首批测试出现过的组；三个新分区彼此也没有相同的组。全部划分在混合训练前固定。
 
 逻辑回归用两份训练集合并重训。MacBERT 从各自种子的第一阶段检查点继续训练，保留主语料的全部训练样本。批量仍为 24，学习率降为 $10^{-5}$，再训练 2 轮。按两份验证 F1 的较低值选轮次；选阈值和融合权重时同样优先提高较低值，并列再比较两值之和。种子 42 选出@@FINALNAME@@@@FINALRULE@@，阈值 @@FINALTHRESH@@。
 
-\topic{退订提示的影响}主训练集中含“退订”的 @@FOOTALL@@ 条短信有 @@FOOTHAM@@ 条标为正常。新留测集中，带促销措辞且不含“退订”的垃圾短信有 @@PROBEN@@ 条，原文拦下 @@PROBEORIG@@ 条，统一追加“退订回T”后只拦下 @@PROBEADD@@ 条。可选的营销拦截设置同时评估原文和去掉退订提示的正文，取较高分，拦截恢复至 @@PROBEFIX@@ 条。原测试和新留测中自然触发该设置的仅 @@NATURALTEST@@ 条和 @@NATURALFRESH@@ 条，其日常误拦代价仍需更多样本验证。
+主训练集中有 @@FOOTALL@@ 条短信含“退订”，其中 @@FOOTHAM@@ 条标为正常。为检验这句提示是否会改变预测，从新留测集中取出 @@PROBEN@@ 条带促销措辞且没有退订提示的垃圾短信。模型原本拦下 @@PROBEORIG@@ 条，在每条末尾追加“退订回T”后只拦下 @@PROBEADD@@ 条。若分别对原文和删去提示的正文打分，取较高分用于拦截，便能拦下 @@PROBEFIX@@ 条。原测试集和新留测集中自然触发这一可选规则的短信分别只有 @@NATURALTEST@@ 条和 @@NATURALFRESH@@ 条，实际使用时会增加多少误拦仍难估计。
 
 \newpage
 \section{混合训练的收益与代价}
@@ -119,17 +118,17 @@
 训练数据与模型 & 主语料 & 第二份 & 完整 & 未见模板 & F1 & 误拦数 & 漏检数\\\midrule
 @@MIXROWS@@
 \bottomrule\end{tabular*}}\end{center}
-\topic{误拦与漏检}在同一批新留测短信上，第一阶段选出的@@SELECTED@@误拦 @@FRESHOLDFP@@ 条、漏检 @@FRESHOLDFN@@ 条；混合训练后的@@FINALNAME@@误拦 @@FRESHFP@@ 条、漏检 @@FRESHFN@@ 条。在每类 1000 条的条件下，新模型的精确率为 @@FRESHP@@\%，召回率为 @@FRESHR@@\%。两者 F1 差为 @@FRESHDELTA@@ 个百分点，分层配对重抽样的 95\% 区间为 @@FRESHCI@@ 个百分点。
+在第二份语料留出的 1000 条正常短信中，只用主语料训练的@@SELECTED@@误拦了 @@FRESHOLDFP@@ 条，混合训练后只误拦 @@FRESHFP@@ 条。同一测试集还有 1000 条垃圾短信，漏检也从 @@FRESHOLDFN@@ 条降至 @@FRESHFN@@ 条。混合训练后，模型的精确率为 @@FRESHP@@\%，召回率为 @@FRESHR@@\%，垃圾类 F1 比第一阶段提高 @@FRESHDELTA@@ 个百分点。按类别对两组预测做配对重抽样，F1 增幅的 95\% 区间为 @@FRESHCI@@ 个百分点。
 
-\topic{调阈值能解决多少}保持主语料融合模型的权重不变，仅用两份验证集重选阈值，阈值升为 @@CONTROLT@@，新留测 F1 为 @@CONTROLF@@\%。让模型在训练时接触第二份语料，进一步提高了正常与垃圾短信的区分能力。@@FINALCASES@@
+为判断改进有多少来自阈值调整，另固定第一阶段融合模型的权重，只用两份验证集重选阈值。阈值升至 @@CONTROLT@@ 后，同一批短信上的 F1 为 @@CONTROLF@@\%，仍低于混合训练后的 @@FRESHF@@\%。混合训练后的模型也有错判。@@FINALCASES@@
 
-\topic{原语料与稳定性}在原测试集未见模板上，混合训练前后 F1 分别为 @@NOVEL@@\% 和 @@MIXNOVEL@@\%，原完整测试集分别为 @@FULL@@\% 和 @@MIXFULL@@\%。三个种子在新留测集上的 F1 为 @@MIXSEEDS@@\%，平均 @@MIXMEAN@@\%，标准差 @@MIXSD@@ 个百分点。
+混合训练在第二份语料上带来的提升没有延续到原语料。原测试集中，未见模板的 F1 从 @@NOVEL@@\% 降至 @@MIXNOVEL@@\%，完整测试集的 F1 从 @@FULL@@\% 降至 @@MIXFULL@@\%。在第二份语料的新留测集上，三个种子得到的 F1 分别为 @@MIXSEEDS@@\%，均值为 @@MIXMEAN@@\%，标准差为 @@MIXSD@@ 个百分点。
 
-\topic{推理开销}在本机 CPU 上预载模型，固定 4 个计算线程，每次处理 1 条短信。对相同的 80 条验证短信逐条计时，含文本编码和分类。多尺度 TextCNN、混合训练的逻辑回归、@@FINALNAME@@耗时中位数分别为 @@CNNMS@@、@@LRMS@@、@@FINALMS@@ 毫秒。@@COSTNOTE@@
+为比较处理单条短信的耗时，在本机 CPU 上预载各模型，固定 4 个计算线程，对同一批 80 条验证短信逐条计时，计入文本编码和分类。多尺度 TextCNN、混合训练的逻辑回归和@@FINALNAME@@的耗时中位数分别为 @@CNNMS@@、@@LRMS@@ 和 @@FINALMS@@ 毫秒。@@COSTNOTE@@
 
-\topic{适用范围}原测试集在早期实验中已分析过。第二批留测模板全程未参与训练和模型选择，但与补充训练样本来自同一公开库。两个公开库的采集人群和时间也可能重叠。模板去重无法排除同义改写，二分类标签也无法单独估计诈骗短信召回率。
+这些结果的适用范围取决于语料的来源。原测试集已用于早期错误分析，第二批留测模板虽未参与训练或模型选择，仍与补充训练样本来自同一公开库。两个公开库的采集人群和时间可能重叠，按模板去重也可能保留同义改写。数据只区分正常短信和垃圾短信，因此无法单独估计诈骗短信的召回率。
 
-\topic{实现与引用}源码中的分组、训练、融合、评测和推理由本项目编写。原语料仓库的示例仅用于核对字段和标签，第二份语料仓库仅提供短信。线性模型调用 scikit-learn，卷积网络调用 PyTorch；MacBERT 编码器与分词器调用 Transformers，自行编写二分类微调和模型选择流程。图表由 \LaTeX{} 按实验记录生成。
+本项目编写了数据分组、训练、融合、评测和推理代码。主语料仓库的示例用于核对字段和标签，第二份语料仓库提供带标签的短信。逻辑回归和卷积网络分别调用 scikit-learn 和 PyTorch。MacBERT 的编码器和分词器来自 Transformers，二分类微调与模型选择流程由本项目实现。图表由 \LaTeX{} 根据实验记录生成。
 \begingroup\footnotesize
 \begin{thebibliography}{9}\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}
 \bibitem{primary} shaonianruntu. \href{https://github.com/shaonianruntu/Spam-Message-Classification/tree/cf1352b79498505fcbe05384a208e34866d095c0}{Spam-Message-Classification}，语料与字段说明，版本 \texttt{cf1352b}。

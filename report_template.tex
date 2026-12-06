@@ -20,7 +20,6 @@ subsection={format=\large\bfseries\color{ink},beforeskip=1ex,afterskip=.45ex}}
 \captionsetup{font=small,labelfont=bf,labelsep=quad,skip=4pt}
 \setlength{\parskip}{.32em}\setlength{\parindent}{2em}
 \renewcommand{\arraystretch}{1.18}
-\newcommand{\smallhead}[1]{\par\noindent\textbf{#1}\quad}
 \newcommand{\percent}{\%}
 \begin{document}
 \thispagestyle{plain}
@@ -30,7 +29,7 @@ subsection={format=\large\bfseries\color{ink},beforeskip=1ex,afterskip=.45ex}}
 {\small 作业代码仓库\quad @@REPO@@}
 \end{center}
 
-\smallhead{摘要}促销短信经常只替换金额、号码或网址。若训练和测试样本共享这类模板，整体准确率就很难说明系统能否拦住换了措辞的短信。本实验用同一份中文短信语料训练字符级逻辑回归和两种卷积网络，并按模板是否出现在训练或验证集中拆分测试结果。多尺度 TextCNN 在全部 @@NTEST@@ 条短信上的垃圾类 F1 为 @@FULLF@@\%，在 @@NNOVEL@@ 条未见模板短信上为 @@NOVELF@@\%；线性基线在两组上的 F1 分别为 @@BASEF@@\% 和 @@BASENEW@@\%。两类模型的整体分数接近，识别新模板是这次实验中更突出的困难。
+促销短信经常只替换金额、号码或网址。若训练和测试样本共享这类模板，整体准确率就很难说明系统能否拦住换了措辞的短信。本实验用同一份中文短信语料训练字符级逻辑回归和两种卷积网络，并按模板是否出现在训练或验证集中拆分测试结果。多尺度 TextCNN 在全部 @@NTEST@@ 条短信上的垃圾类 F1 为 @@FULLF@@\%，在 @@NNOVEL@@ 条未见模板短信上为 @@NOVELF@@\%。线性基线在两组上的 F1 分别为 @@BASEF@@\% 和 @@BASENEW@@\%。两类模型的整体分数接近，在未见模板上的表现都较弱。
 
 \section{数据来源与划分}
 实验使用公开的中文短信数据集~\cite{data}，根据正文区分正常短信和垃圾短信。训练前统一文本格式并去除重复记录，再按模板划分训练集和验证集，避免同一模板同时出现在两者中。
@@ -92,7 +91,7 @@ $\mathcal V_h$ 包含有效窗口；若整条短信短于卷积核，则保留�
 \captionof{figure}{实线为多尺度模型，虚线为单尺度模型。右图标记各自留存的轮次。}\label{fig:curve}
 \end{center}
 
-\smallhead{评价口径}以垃圾短信为正类。误拦是把正常短信判为垃圾（FP），漏检是把垃圾短信放行（FN）。精确率反映拦下的短信中有多少确属垃圾，召回率反映所有垃圾短信中拦住了多少。以二者的调和平均 $F_1=2TP/(2TP+FP+FN)$ 选择模型。
+评估时以垃圾短信为正类，把正常短信判为垃圾计作误拦（FP），放行垃圾短信计作漏检（FN）。精确率衡量被拦短信中有多少确属垃圾，召回率衡量所有垃圾短信中有多少被拦下。模型选择采用二者的调和平均值 $F_1=2TP/(2TP+FP+FN)$。
 
 固定模型权重后，在验证集上以 0.01 为步长搜索 0.05 至 0.95 的阈值，选取垃圾类 F1 最高的一项；并列时优先选误拦较少、再选接近 0.50 的阈值。三种模型随后各自固定阈值，在同一测试集上预测。
 
@@ -103,9 +102,9 @@ $\mathcal V_h$ 包含有效窗口；若整条短信短于卷积核，则保留�
 @@SCORES@@
 \bottomrule\end{tabular*}}\end{center}
 
-\smallhead{卷积宽度的收益}多尺度相对单尺度在完整测试集和未见模板上的 F1 差分别为 @@DELTAALL@@ 和 @@DELTANEW@@ 个百分点。两者使用相同维度的分类输入，结果支持在本次划分中保留多种卷积宽度，但单次训练无法量化不同种子下的波动。
+两种卷积模型送入分类层的特征数相同。用多个宽度取代单一宽度后，完整测试集和未见模板上的 F1 差值分别为 @@DELTAALL@@ 和 @@DELTANEW@@ 个百分点。在本次划分上，保留多种宽度效果较好，换用其他随机种子后差值会有多大仍需复验。
 
-\smallhead{与线性基线的分歧}按验证 F1 选出的模型是@@SELECTED@@。逐条对照多尺度模型与逻辑回归：两者共同判错 @@BOTHWRONG@@ 条，仅多尺度判对 @@ONLYMULTI@@ 条，仅逻辑回归判对 @@ONLYBASE@@ 条。两者测试 F1 接近，但出错对象并不完全重合。
+按验证 F1 选出的模型是@@SELECTED@@。多尺度模型与逻辑回归的测试 F1 接近，但逐条对照预测可见，两者共同判错 @@BOTHWRONG@@ 条，另有 @@ONLYMULTI@@ 条仅多尺度模型判对，@@ONLYBASE@@ 条仅逻辑回归判对。
 
 \section{模板重叠、误拦与漏检}
 \noindent 表~\ref{tab:errors} 将同一个多尺度模型的预测按模板键拆开。未见模板样本占测试集 @@NEWSHARE@@\%，却包含 @@ERRTOTAL@@ 次错误中的 @@ERRNEW@@ 次。这解释了为何完整测试集的 F1 高于未见模板子集。这里的“未见”只对本实验的模板键成立。
@@ -116,13 +115,14 @@ $\mathcal V_h$ 包含有效窗口；若整条短信短于卷积核，则保留�
 @@GROUPS@@
 \bottomrule\end{tabular*}}\end{center}
 
-\smallhead{阈值的代价}@@THRESHOLDTEXT@@
-\smallhead{两个错例}@@ERRORS@@
+@@THRESHOLDTEXT@@
+
+从逐条预测也可以看到模型在哪些措辞上容易误判。@@ERRORS@@
 
 \section{结论与适用范围}
 字符级多尺度卷积在本次实验中优于单尺度对照，线性基线同样具有竞争力。以原测试划分估计效果时，大量曾出现的模板会提高整体分数；若目标是识别新话术，应同时报告未见模板上的误拦率和漏检率。此次数据没有区分广告与诈骗两种子类，也没有独立的跨平台或跨时间测试，因此这些指标只能描述当前语料的二分类表现。
 
-\smallhead{复现与实现范围}仓库中的 \texttt{download.py} 校验语料 SHA-256，\texttt{experiment.py} 生成划分行号、逐条预测与三组模型的结果。数据文件及字段说明来自文献~\cite{data}；分组、训练、评估和推理代码为本项目编写，分别调用 scikit-learn 和 PyTorch 的公开接口。卷积结构参考文献~\cite{kim}，字符嵌入、填充掩码与单尺度对照在本项目中实现。
+复现实验时，\texttt{download.py} 校验语料 SHA-256，\texttt{experiment.py} 记录数据划分、逐条预测与三组模型的结果。数据文件及字段说明来自文献~\cite{data}。本项目编写了分组、训练、评估和推理代码，线性模型和卷积网络分别调用 scikit-learn 和 PyTorch。卷积结构参考文献~\cite{kim}，字符嵌入、填充掩码与单尺度对照由本项目实现。
 
 \begingroup\small
 \begin{thebibliography}{9}\setlength{\itemsep}{0pt}
