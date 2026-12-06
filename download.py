@@ -5,6 +5,8 @@ import tempfile
 from pathlib import Path
 from urllib.request import urlopen
 
+# 原始训练集和测试集来自 shaonianruntu/Spam-Message-Classification，fetch 负责本地下载和哈希校验。
+# https://github.com/shaonianruntu/Spam-Message-Classification/tree/cf1352b79498505fcbe05384a208e34866d095c0
 REVISION = "cf1352b79498505fcbe05384a208e34866d095c0"
 BASE = "https://raw.githubusercontent.com/shaonianruntu/Spam-Message-Classification"
 DATA = Path(__file__).resolve().parent / "data"

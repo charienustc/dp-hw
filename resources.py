@@ -9,7 +9,11 @@ from urllib.request import urlopen
 
 from model import ART, DATA
 
+# HFL 发布的预训练权重、模型配置和中文词表，对应下方 WEIGHTS 的三个文件。
+# https://huggingface.co/hfl/chinese-macbert-base/tree/a986e004d2a7f2a1c2f5a3edef4e20604a974ed1
 REVISION = "a986e004d2a7f2a1c2f5a3edef4e20604a974ed1"
+# 第二份短信语料取自 hrwhisper/SpamMessage 的 data/带标签短信.txt。
+# https://github.com/hrwhisper/SpamMessage/blob/754d3a74c626770a8812b62563ae457832242ea1/data/带标签短信.txt
 EXTERNAL_REV = "754d3a74c626770a8812b62563ae457832242ea1"
 EXTERNAL = DATA / "external" / "source.txt"
 PRETRAINED = ART / "pretrained"

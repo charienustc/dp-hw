@@ -61,6 +61,9 @@ def checkpoint_name(seed):
 
 
 def train(device, seed=SEED):
+    # 首轮微调从 HFL 发布的 MacBERT-base 权重和词表开始；原方法见 Cui 等（2020）。
+    # 权重：https://huggingface.co/hfl/chinese-macbert-base/tree/a986e004d2a7f2a1c2f5a3edef4e20604a974ed1
+    # 论文：https://aclanthology.org/2020.findings-emnlp.58/
     for name, expected in WEIGHTS.items():
         if digest(PRETRAINED / name) != expected:
             raise ValueError(f"Verify {name} with resources.py")
@@ -70,6 +73,9 @@ def train(device, seed=SEED):
 
 def fit(device, seed, initial, out, train_rows, validation_sets, lr, epochs):
     seed_run(seed)
+    # 分词器、BERT 编码器和二分类头调用 Hugging Face Transformers 4.45.2。
+    # https://github.com/huggingface/transformers/tree/v4.45.2/src/transformers/models/bert
+    # 首次加载时分类头随机初始化；混合训练时从本项目上一阶段的检查点恢复。
     tokenizer = BertTokenizerFast(vocab_file=str(initial / "vocab.txt"), do_lower_case=True)
     model = BertForSequenceClassification.from_pretrained(initial, local_files_only=True).to(device)
     train_ids = tokens_for(tokenizer, [r.text for r in train_rows])
@@ -78,6 +84,8 @@ def fit(device, seed, initial, out, train_rows, validation_sets, lr, epochs):
     targets = torch.tensor([r.label for r in train_rows], dtype=torch.long, device=device)
     optimizer = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=.01)
     steps = math.ceil(len(train_rows) / BATCH) * epochs
+    # 线性预热与衰减调用 Transformers 的调度器；长度分桶、训练循环和验证选轮由本项目实现。
+    # https://github.com/huggingface/transformers/blob/v4.45.2/src/transformers/optimization.py
     scheduler = get_linear_schedule_with_warmup(optimizer, math.ceil(.1 * steps), steps)
     bf16 = device == "cuda" and torch.cuda.is_bf16_supported()
     out.mkdir(parents=True, exist_ok=True)

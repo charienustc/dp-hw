@@ -93,6 +93,8 @@ def train(device, seeds):
     rows, val, _ = split_training(source("train"))
     extra = partitions(("train", "validation"))
     rows.extend(extra["train"])
+    # scikit-learn 的 clone 复制基线超参数，再用两份语料重新拟合。本项目在两份验证集上选择阈值和融合权重。
+    # https://github.com/scikit-learn/scikit-learn/blob/1.6.1/sklearn/base.py
     model = clone(joblib.load(ART / "tfidf.joblib")["model"])
     model.fit([r.text for r in rows], [r.label for r in rows])
     joblib.dump(model, MIX / "tfidf.joblib", compress=3)

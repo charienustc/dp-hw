@@ -24,6 +24,9 @@ class Row:
 
 
 def load_file(path):
+    # 字段与标签含义参考 shaonianruntu 的读取示例（固定版本）：
+    # https://github.com/shaonianruntu/Spam-Message-Classification/blob/cf1352b79498505fcbe05384a208e34866d095c0/sklearn调包实现垃圾短信分类.py
+    # 本项目从原始正文列构造 Row，自行处理无效记录、规范化和模板键。
     raw = path.read_bytes()
     rows = []
     skipped = []
@@ -57,6 +60,8 @@ def split_training(rows):
             seen.add(row.text)
     labels = [r.label for r in clean]
     groups = [r.group for r in clean]
+    # 分层分组算法调用 scikit-learn 1.6.1 的 StratifiedGroupKFold；分组键和验证折由本实验指定。
+    # https://github.com/scikit-learn/scikit-learn/blob/1.6.1/sklearn/model_selection/_split.py
     splitter = StratifiedGroupKFold(n_splits=7, shuffle=True, random_state=SEED)
     train_idx, val_idx = next(splitter.split(np.zeros(len(clean)), labels, groups))
     train, val = ([clean[i] for i in idx] for idx in (train_idx, val_idx))

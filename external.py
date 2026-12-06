@@ -11,6 +11,8 @@ SALT = b"sms-external-v1:"
 
 
 def sample_external(excluded):
+    # 短信及标签来自 hrwhisper/SpamMessage；模板排重、冲突排除和按类哈希抽样由本项目实现。
+    # https://github.com/hrwhisper/SpamMessage/blob/754d3a74c626770a8812b62563ae457832242ea1/data/带标签短信.txt
     if digest(EXTERNAL) != EXTERNAL_SHA:
         raise ValueError("External dataset checksum mismatch; run resources.py")
     chosen = {}

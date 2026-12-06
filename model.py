@@ -35,6 +35,9 @@ def encode(texts, vocab, width):
     return tokens, torch.tensor(lengths, dtype=torch.long)
 
 
+# 模型结构参考 Kim（EMNLP 2014）的并行卷积与全局最大池化：https://aclanthology.org/D14-1181/
+# 本项目用 PyTorch 的 Embedding、Conv1d 和 Linear 搭建字符级网络，在 forward 中屏蔽填充窗口。
+# 卷积层实现：https://github.com/pytorch/pytorch/blob/v2.5.1/torch/nn/modules/conv.py
 class TextCNN(nn.Module):
     def __init__(self, vocab_size, kernels, channels):
         super().__init__()

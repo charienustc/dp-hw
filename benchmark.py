@@ -149,6 +149,8 @@ def paired_interval(rows, scores, models, selected, mask, balanced=False, refere
         buckets = [np.array([c for key, c in groups.items() if strata[key] == label]) for label in (0, 1)]
     else:
         buckets = [np.array(list(groups.values()))]
+    # 抽样用 NumPy 2.0.2 的 Generator。这里按短信模板整组抽取，让两种模型始终在同一批样本上比较。
+    # https://numpy.org/doc/2.0/reference/random/generator.html
     rng = np.random.default_rng(20261206)
     deltas = []
     for _ in range(5000):

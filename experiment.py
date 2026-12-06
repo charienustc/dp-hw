@@ -34,6 +34,8 @@ def cpu_model():
 
 
 def metrics(labels, scores, threshold):
+    # 混淆矩阵调用 scikit-learn 1.6.1；以下指标以垃圾短信为正类，由矩阵中的四项计数计算。
+    # https://github.com/scikit-learn/scikit-learn/blob/1.6.1/sklearn/metrics/_classification.py
     tn, fp, fn, tp = map(int, confusion_matrix(labels, scores >= threshold, labels=[0, 1]).ravel())
     def ratio(a, b):
         return a / b if b else 0.0
@@ -69,6 +71,8 @@ def train_cnn(name, kernels, channels, train, val, vocab, width, epochs, device,
     loader = DataLoader(TensorDataset(X, lens, y), batch_size=64, shuffle=True,
                         generator=torch.Generator().manual_seed(seed))
     net = TextCNN(len(vocab) + 2, kernels, channels).to(device)
+    # 参数更新调用 PyTorch 2.5.1 的 AdamW，训练循环、早停和验证阈值由本项目实现。
+    # https://github.com/pytorch/pytorch/blob/v2.5.1/torch/optim/adamw.py
     optimizer = torch.optim.AdamW(net.parameters(), lr=.001, weight_decay=.01)
     path = output / (name + ".pt")
     history = []
@@ -115,6 +119,9 @@ def run(data, output, epochs, device):
     width = max(8, min(256, int(np.ceil(p95))))
     results = {}
     val_predictions = {}
+    # 基线直接调用 scikit-learn 1.6.1 的 TF-IDF 和逻辑回归，字符 n-gram 范围和正则参数由本实验设置。
+    # https://github.com/scikit-learn/scikit-learn/blob/1.6.1/sklearn/feature_extraction/text.py
+    # https://github.com/scikit-learn/scikit-learn/blob/1.6.1/sklearn/linear_model/_logistic.py
     baseline = make_pipeline(TfidfVectorizer(analyzer="char", ngram_range=(1, 3), min_df=2,
                                              sublinear_tf=True, lowercase=False),
                              LogisticRegression(C=4, max_iter=500, solver="liblinear", random_state=SEED))

@@ -28,6 +28,8 @@ def load_predictor(name, directory, device="cpu", block_promotions=False):
         pack = lock["models"][name]
         contextual = load_scorer(folder / "macbert", device)
         if name in ("blend", "mixed_blend"):
+            # joblib 恢复训练好的 scikit-learn 管线；此处用验证集选出的权重融合其预测和 MacBERT 分数。
+            # https://github.com/joblib/joblib/blob/1.5.3/joblib/numpy_pickle.py
             baseline = joblib.load(folder / "tfidf.joblib") if mixed else joblib.load(directory / "tfidf.joblib")["model"]
             weight = pack["macbert_weight"]
             def score_text(value):
