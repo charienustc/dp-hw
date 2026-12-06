@@ -76,6 +76,11 @@ tbody th { font-weight: 500; }
 td { font-family: "IBM Plex Mono", Consolas, monospace; }
 tbody tr:last-child { background: #e9f1e0; }
 tbody tr:last-child > * { font-weight: bold; }
+#costs { margin-top: 20px; border-top: 1px solid var(--line); padding-top: 12px; }
+#costs summary { cursor: pointer; font-weight: 600; }
+#platform { color: var(--muted); font-size: 13px; margin: 12px 0; }
+.cost-table { overflow-x: auto; }
+.cost-table table { min-width: 540px; }
 @media (max-width: 880px) {
   .shell { width: calc(100% - 40px); }
   .workspace { grid-template-columns: 1fr; }

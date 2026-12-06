@@ -1,0 +1,13 @@
+\newpage
+\section{受限 CPU 下的推理性能}
+短信通常逐条到达。为比较单条响应时间和常驻内存，两种混合训练模型各自在全新进程中运行，固定使用 1 个或 4 个逻辑 CPU，并限制计算库的线程数。在同一台 @@DEVICECPU@@ 笔记本上关闭 GPU 推理，每种配置重复 @@DEVICEROUNDS@@ 次。每次用 @@DEVICEWARM@@ 条短信预热，再逐条处理相同的 @@DEVICEN@@ 条验证短信。计时从输入正文到返回分类，包含文本编码。P95 表示 95\% 的请求在该时间内完成。
+
+\begin{center}\captionof{table}{常驻模型处理单条短信的耗时与内存占用}
+{\small\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrr@{}}\toprule
+模型 & 逻辑 CPU 数 & 中位数（ms） & P95（ms） & 常驻内存（MiB） & 峰值（MiB）\\\midrule
+@@DEVICEROWS@@
+\bottomrule\end{tabular*}}\end{center}
+
+表中的内存包含 Python 解释器、依赖库和模型。常驻内存取各轮测量结束时进程工作集的中位数，峰值取各轮进程生命周期内的最大工作集。逻辑回归与融合模型所需的模型文件、词表和配置分别占 @@LRDISK@@ 和 @@BLENDDISK@@ MiB。以单逻辑 CPU 运行时，从开始导入推理模块、加载模型到返回首条结果，中位耗时分别为 @@LRSTART@@ 秒和 @@BLENDSTART@@ 秒。此处每轮均重启进程，操作系统可以复用文件缓存。
+
+在第二份语料的同一留测集上，融合模型的垃圾类 F1 比逻辑回归高 @@DEVICEDELTA@@ 个百分点。两种模型分别误拦 @@BLENDFP@@ 条和 @@LRFP@@ 条正常短信，分别漏掉 @@BLENDFN@@ 条和 @@LRFN@@ 条垃圾短信。对需要常驻后台、内存预算较小的设备，逻辑回归更值得先试。上述耗时和工作集来自笔记本 CPU，手机芯片上的耗时、功耗和移动端运行时内存仍需在目标设备上测量。

@@ -3,21 +3,13 @@ Architecture reference: Yoon Kim, EMNLP 2014, https://aclanthology.org/D14-1181/
 Implemented here with character embeddings and masked variable-length max pooling.
 """
 import re
-import unicodedata
-from pathlib import Path
 
 import torch
 from torch import nn
 from torch.nn import functional as F
 
-ROOT = Path(__file__).resolve().parent
-ART = ROOT / "artifacts"
-DATA = ROOT / "data"
+from sms_text import ART, DATA, ROOT, normalize
 URL_PATTERN = re.compile(r"(?:https?://|www\.)[a-z0-9./?=&%_:+#~-]+", re.I)
-
-
-def normalize(text):
-    return " ".join(unicodedata.normalize("NFKC", text).lower().split())
 
 
 def template(text):

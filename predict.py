@@ -4,10 +4,9 @@ import json
 from pathlib import Path
 
 import joblib
-import torch
 
-from model import ART, encode, load_cnn, normalize, probabilities
 from promotion import promotion_body
+from sms_text import ART, normalize
 
 
 def load_predictor(name, directory, device="cpu", block_promotions=False):
@@ -44,6 +43,7 @@ def load_predictor(name, directory, device="cpu", block_promotions=False):
         def score_text(value):
             return pack["model"].predict_proba([value])[0, 1]
     elif name in ("single", "multi"):
+        from model import encode, load_cnn, probabilities
         net, pack = load_cnn(directory / (name + ".pt"), device)
         def score_text(value):
             tokens, lengths = encode([value], pack["vocab"], pack["width"])
@@ -79,12 +79,18 @@ if __name__ == "__main__":
     parser.add_argument("text")
     parser.add_argument("--model", choices=["auto", "multi", "single", "tfidf", "macbert", "blend",
                                            "mixed_lr", "mixed_macbert", "mixed_blend"], default="auto")
-    parser.add_argument("--device", choices=["cpu", "cuda"], default="cuda" if torch.cuda.is_available() else "cpu")
+    parser.add_argument("--device", choices=["cpu", "cuda"])
     parser.add_argument("--artifacts", type=Path, default=ART)
     parser.add_argument("--block-promotions", action="store_true", help="对带退订提示的明确营销短信另评正文")
     args = parser.parse_args()
     try:
-        print(json.dumps(classify(args.text, args.model, args.artifacts, args.device, args.block_promotions),
+        device = args.device
+        if device is None:
+            device = "cpu"
+            if args.model not in ("tfidf", "mixed_lr"):
+                import torch
+                device = "cuda" if torch.cuda.is_available() else "cpu"
+        print(json.dumps(classify(args.text, args.model, args.artifacts, device, args.block_promotions),
                          ensure_ascii=False, indent=2))
     except ValueError as error:
         parser.error(str(error))

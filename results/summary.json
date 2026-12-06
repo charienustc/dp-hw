@@ -2165,5 +2165,183 @@
         "p95_ms": 75.32879
       }
     }
+  },
+  "device_cost": {
+    "cpu": "13th Gen Intel(R) Core(TM) i7-13700H",
+    "os": "Windows-10-10.0.26300-SP0",
+    "arch": "win-amd64",
+    "python": "3.9.25",
+    "ram_bytes": 16961822720,
+    "warmup": 10,
+    "samples": 80,
+    "rounds": 3,
+    "batch": 1,
+    "seed": 20261206,
+    "selection_sha256": "8f732c17463dc59cce064f95470034ee241ec6b42662a526914f02b562b86c24",
+    "sample_sha256": "f18d853bca3f3f23f0ca2f27bea5bad2adbe9fd5fd2435ca03366a8792cb079e",
+    "models": {
+      "mixed_lr": {
+        "files": {
+          "adaptation/tfidf.joblib": 1976524,
+          "adaptation/selection.json": 11955
+        },
+        "bytes": 1988479,
+        "budgets": {
+          "1": {
+            "affinity": [
+              0
+            ],
+            "p50_ms": 0.44775,
+            "p95_ms": 2.419189999999999,
+            "first_ms": 917.8866,
+            "rss_bytes": 129343488,
+            "peak_bytes": 135294976,
+            "runs": [
+              {
+                "p50_ms": 0.439,
+                "p95_ms": 0.8545149999999999,
+                "first_ms": 770.0697,
+                "rss_bytes": 129343488,
+                "peak_bytes": 135286784
+              },
+              {
+                "p50_ms": 0.43445,
+                "p95_ms": 2.400765,
+                "first_ms": 917.8866,
+                "rss_bytes": 129142784,
+                "peak_bytes": 135077888
+              },
+              {
+                "p50_ms": 0.50065,
+                "p95_ms": 2.942905,
+                "first_ms": 971.0008,
+                "rss_bytes": 129351680,
+                "peak_bytes": 135294976
+              }
+            ]
+          },
+          "4": {
+            "affinity": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "p50_ms": 0.428,
+            "p95_ms": 0.7999599999999986,
+            "first_ms": 797.2284,
+            "rss_bytes": 129486848,
+            "peak_bytes": 135446528,
+            "runs": [
+              {
+                "p50_ms": 0.42665,
+                "p95_ms": 0.590175,
+                "first_ms": 792.0185,
+                "rss_bytes": 129486848,
+                "peak_bytes": 135417856
+              },
+              {
+                "p50_ms": 0.43185,
+                "p95_ms": 1.8632949999999981,
+                "first_ms": 878.4371,
+                "rss_bytes": 129503232,
+                "peak_bytes": 135446528
+              },
+              {
+                "p50_ms": 0.428,
+                "p95_ms": 0.6761799999999979,
+                "first_ms": 797.2284,
+                "rss_bytes": 129368064,
+                "peak_bytes": 135303168
+              }
+            ]
+          }
+        }
+      },
+      "mixed_blend": {
+        "files": {
+          "adaptation/tfidf.joblib": 1976524,
+          "adaptation/selection.json": 11955,
+          "adaptation/macbert/model.safetensors": 409100240,
+          "adaptation/macbert/config.json": 1026,
+          "adaptation/macbert/vocab.txt": 109540,
+          "adaptation/macbert/tokenizer.json": 439222,
+          "adaptation/macbert/special_tokens_map.json": 132,
+          "adaptation/macbert/tokenizer_config.json": 1327
+        },
+        "bytes": 411639966,
+        "budgets": {
+          "1": {
+            "affinity": [
+              0
+            ],
+            "p50_ms": 108.19550000000001,
+            "p95_ms": 241.23103999999998,
+            "first_ms": 4014.0644,
+            "rss_bytes": 896729088,
+            "peak_bytes": 901103616,
+            "runs": [
+              {
+                "p50_ms": 103.54015,
+                "p95_ms": 223.38516499999994,
+                "first_ms": 3774.2983,
+                "rss_bytes": 896778240,
+                "peak_bytes": 901103616
+              },
+              {
+                "p50_ms": 129.3225,
+                "p95_ms": 279.4584,
+                "first_ms": 4634.7388,
+                "rss_bytes": 896729088,
+                "peak_bytes": 900964352
+              },
+              {
+                "p50_ms": 104.18965,
+                "p95_ms": 216.42219499999993,
+                "first_ms": 4014.0644,
+                "rss_bytes": 896516096,
+                "peak_bytes": 900665344
+              }
+            ]
+          },
+          "4": {
+            "affinity": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "p50_ms": 66.25784999999999,
+            "p95_ms": 134.09778,
+            "first_ms": 3239.2714,
+            "rss_bytes": 904228864,
+            "peak_bytes": 909877248,
+            "runs": [
+              {
+                "p50_ms": 64.5209,
+                "p95_ms": 122.71240999999996,
+                "first_ms": 3104.5426,
+                "rss_bytes": 903176192,
+                "peak_bytes": 908484608
+              },
+              {
+                "p50_ms": 87.30515,
+                "p95_ms": 162.45551,
+                "first_ms": 3289.0084,
+                "rss_bytes": 904228864,
+                "peak_bytes": 907169792
+              },
+              {
+                "p50_ms": 64.1035,
+                "p95_ms": 124.11509999999997,
+                "first_ms": 3239.2714,
+                "rss_bytes": 904478720,
+                "peak_bytes": 909877248
+              }
+            ]
+          }
+        }
+      }
+    }
   }
 }

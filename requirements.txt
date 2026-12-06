@@ -6,3 +6,4 @@ joblib==1.5.3
 transformers==4.45.2
 tokenizers==0.20.3
 safetensors==0.7.0
+psutil==7.2.2

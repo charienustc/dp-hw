@@ -36,7 +36,17 @@ def report_rows():
         metrics = choice["fresh"]
         rows.append({"name": name, "f1": metrics["f1"], "fp": metrics["fp"], "fn": metrics["fn"]})
     counts = choices[-1][1]["fresh"]
-    return {"normal": counts["tn"] + counts["fp"], "spam": counts["tp"] + counts["fn"], "rows": rows}
+    report = {"normal": counts["tn"] + counts["fp"], "spam": counts["tp"] + counts["fn"], "rows": rows}
+    if "device_cost" in data:
+        costs = data["device_cost"]
+        report["cpu"] = costs["cpu"]
+        report["costs"] = []
+        for key, label in (("mixed_lr", "逻辑回归"), ("mixed_blend", "融合模型")):
+            model = costs["models"][key]
+            one = model["budgets"]["1"]
+            report["costs"].append(dict(name=label, f1=models[key]["fresh"]["f1"], size=model["bytes"]/2**20,
+                                        p50=one["p50_ms"], p95=one["p95_ms"], rss=one["rss_bytes"]/2**20))
+    return report
 
 
 def make_handler(predictors, report):

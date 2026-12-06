@@ -1,6 +1,7 @@
 """Render measured quantities and verify the score tables used in the final LaTeX report."""
 import csv
 import json
+import re
 from statistics import mean, stdev
 
 import numpy as np
@@ -42,6 +43,35 @@ def verify(path, models, subsets):
 
 def interval(values):
     return f"[{100*values[0]:+.2f}, {100*values[1]:+.2f}]"
+
+
+def device_section(final, models):
+    from build_report import latex
+    from model import ROOT
+    from resources import digest
+
+    path = final / "device_cost.json"
+    if not path.exists():
+        return ""
+    cost = read(path)
+    if cost["selection_sha256"] != digest(final / "selection.json"):
+        raise ValueError("CPU benchmark belongs to a different model selection")
+    linear, blend = (cost["models"][key] for key in ("mixed_lr", "mixed_blend"))
+    rows = []
+    for name, model in (("逻辑回归", linear), ("融合模型", blend)):
+        for count in ("1", "4"):
+            budget = model["budgets"][count]
+            rows.append([name, count, f"{budget['p50_ms']:.2f}", f"{budget['p95_ms']:.2f}",
+                         f"{budget['rss_bytes']/2**20:.1f}", f"{budget['peak_bytes']/2**20:.1f}"])
+    a, b = (models[key]["fresh"] for key in ("mixed_lr", "mixed_blend"))
+    values = dict(DEVICECPU=latex(cost["cpu"]), DEVICEROWS=rows_to_tex(rows), DEVICEROUNDS=cost["rounds"],
+                  DEVICEWARM=cost["warmup"], DEVICEN=cost["samples"], DEVICEDELTA=pct(b["f1"]-a["f1"]),
+                  LRFP=a["fp"], LRFN=a["fn"], BLENDFP=b["fp"], BLENDFN=b["fn"])
+    for prefix, model in (("LR", linear), ("BLEND", blend)):
+        values[prefix + "DISK"] = f"{model['bytes']/2**20:.2f}"
+        values[prefix + "START"] = f"{model['budgets']['1']['first_ms']/1000:.2f}"
+    section = (ROOT / "report_device.tex").read_text(encoding="utf-8")
+    return re.sub(r"@@([A-Z]+)@@", lambda m: str(values[m[1]]), section)
 
 
 def enhanced(artifacts, info):
@@ -134,7 +164,8 @@ def enhanced(artifacts, info):
                 FINALRULE=(f"（MacBERT 权重 {b['macbert_weight']:.2f}）" if "macbert_weight" in b else ""),
                 CNNMS=f"{latency['multi']['median_ms']:.2f}",
                 LRMS=f"{latency['mixed_lr']['median_ms']:.2f}", FINALMS=f"{latency[chosen]['median_ms']:.2f}",
-                COSTNOTE=cost, FOOTHAM=footer_counts["0"], FOOTALL=sum(footer_counts.values()),
+                COSTNOTE=cost, DEVICESECTION=device_section(final, nm),
+                FOOTHAM=footer_counts["0"], FOOTALL=sum(footer_counts.values()),
                 PROBEN=probe["n"], PROBEORIG=probe["detected"]["original"],
                 PROBEADD=probe["detected"]["with_footer"], PROBEFIX=probe["detected"]["optional"],
                 NATURALTEST=policy["test"]["eligible"], NATURALFRESH=policy["fresh"]["eligible"])
@@ -158,5 +189,8 @@ if __name__ == "__main__":
               "threshold_control": read(ART / "adaptation/threshold_control.json"),
               "promotion_policy": read(ART / "adaptation/promotion.json"),
               "latency": read(ART / "adaptation/latency.json")}
+    device_cost = ART / "adaptation/device_cost.json"
+    if device_cost.exists():
+        record["device_cost"] = read(device_cost)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(record, ensure_ascii=False, indent=2)+"\n", encoding="utf-8")

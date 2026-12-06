@@ -49,6 +49,7 @@ python threshold_control.py select
 python adapt.py evaluate
 python threshold_control.py evaluate
 python adapt.py latency
+python device_benchmark.py
 python promotion_audit.py
 python report_results.py results/summary.json
 python predict.py "今天下午三点在会议室集合。"
@@ -72,6 +73,14 @@ python predict.py "限时促销，立即领取专属优惠券，回复退订。"
 - `benchmark.py evaluate` 校验权重哈希，在原测试集、原测试集未见模板和首批跨库样本上评测。首批样本由 `external.py` 排除与整个主语料同键的短信，然后按模板哈希稳定排序，每类取 1000 条。
 - `adapt.py prepare` 在排除全部主语料和首批跨库测试简化模板后，固定第二阶段的三个互斥分区。每类再取 3000 条训练、500 条验证、1000 条重新留测。简化模板统一数字、重复的 x 或星号并移除标点。逻辑回归重新拟合，MacBERT 从对应种子的原检查点继续混合训练两轮。模型和阈值优先最大化两份验证集 F1 的较低值，其次比较两值之和、误拦数。
 - 两阶段各自保存验证锁定文件、逐条预测和汇总指标。配对区间按模板重采样 5000 次，平衡的跨库样本按类别分层。CPU 计时含文本编码和分类，模型常驻内存、批量 1、四线程，10 条预热后在共同的 80 条短信上记录中位数与 P95。原文和本地模型保存在 Git 忽略目录。
+
+## 受限 CPU 性能测试
+
+`device_benchmark.py` 在 Windows 或 Linux 上为每种配置串行启动 3 个独立进程。使用 CPU 亲和性将每个进程限制在 1 或 4 个逻辑 CPU，限制算子线程，逐条处理相同的 10 条预热短信和 80 条验证短信。计时包含规范化、编码和分类，并校验每条实测预测与保存的验证结果一致。首次响应从加载推理依赖开始计时，包含模型加载和第一条预测。操作系统可以复用磁盘缓存。
+
+单条耗时汇总 3 轮的 240 次观测，常驻内存取各轮推理结束时的进程工作集中位数，峰值取各轮全生命周期最高值。内存包含 Python 和实际加载的依赖，模型文件大小包含阈值配置、权重与模型所需的词表。逻辑回归的单模型推理入口按需加载依赖，可直接用 `python predict.py "明天下午开会" --model mixed_lr --device cpu` 运行。
+
+各轮耗时、峰值和机器信息保存在 `artifacts/adaptation/device_cost.json`，可用 `python report_results.py results/summary.json` 导出供演示使用。报告与网页标出了笔记本平台，手机端耗时和能耗需另做真机测试。
 
 ## 生成提交版报告
 

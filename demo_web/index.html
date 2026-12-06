@@ -59,6 +59,14 @@
         <thead><tr><th scope="col">训练方案</th><th scope="col">垃圾类 F1</th><th scope="col">误拦正常短信</th><th scope="col">漏检垃圾短信</th></tr></thead>
         <tbody id="metrics"></tbody>
       </table></div>
+      <details id="costs" hidden>
+        <summary>受限 CPU 性能对照</summary>
+        <p id="platform"></p>
+        <div class="cost-table"><table>
+          <thead><tr><th scope="col">混合训练模型</th><th scope="col">垃圾类 F1</th><th scope="col">中位耗时（ms）</th><th scope="col">P95（ms）</th><th scope="col">常驻内存（MiB）</th><th scope="col">模型文件（MiB）</th></tr></thead>
+          <tbody id="cost-rows"></tbody>
+        </table></div>
+      </details>
     </section>
   </main>
 </body>

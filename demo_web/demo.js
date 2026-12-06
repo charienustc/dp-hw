@@ -86,6 +86,22 @@ async function loadReport() {
         tr.insertCell().textContent = value;
       }
     }
+    if (report.costs) {
+      document.querySelector("#platform").textContent = report.cpu + " · 1 个逻辑 CPU · 单条本地推理 · 内存含 Python 运行时";
+      const costs = document.querySelector("#cost-rows");
+      for (const row of report.costs) {
+        const tr = costs.insertRow();
+        const name = document.createElement("th");
+        name.scope = "row";
+        name.textContent = row.name;
+        tr.appendChild(name);
+        for (const item of [(row.f1 * 100).toFixed(2) + "%", row.p50.toFixed(2), row.p95.toFixed(2),
+                            row.rss.toFixed(1), row.size.toFixed(2)]) {
+          tr.insertCell().textContent = item;
+        }
+      }
+      document.querySelector("#costs").hidden = false;
+    }
   } catch {
     population.textContent = "实验记录读取失败，请刷新页面重试。";
   }
