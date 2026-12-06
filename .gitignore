@@ -1,5 +1,6 @@
 __pycache__/
 *.py[cod]
 data/mudou_spam.*
+data/external/
 artifacts/
 report/

@@ -51,23 +51,23 @@ def threshold_on_validation(labels, scores):
     return max(candidates, key=key)
 
 
-def seed_run():
-    random.seed(SEED)
-    np.random.seed(SEED)
-    torch.manual_seed(SEED)
+def seed_run(seed=SEED):
+    random.seed(seed)
+    np.random.seed(seed)
+    torch.manual_seed(seed)
     torch.set_num_threads(min(8, os.cpu_count() or 1))
     torch.backends.cudnn.benchmark = False
     torch.use_deterministic_algorithms(True)
 
 
-def train_cnn(name, kernels, channels, train, val, vocab, width, epochs, device, output):
-    seed_run()
+def train_cnn(name, kernels, channels, train, val, vocab, width, epochs, device, output, seed=SEED):
+    seed_run(seed)
     X, lens = encode([r.text for r in train], vocab, width)
     y = torch.tensor([r.label for r in train], dtype=torch.float32)
     Xv, lv = encode([r.text for r in val], vocab, width)
     yv = np.array([r.label for r in val])
     loader = DataLoader(TensorDataset(X, lens, y), batch_size=64, shuffle=True,
-                        generator=torch.Generator().manual_seed(SEED))
+                        generator=torch.Generator().manual_seed(seed))
     net = TextCNN(len(vocab) + 2, kernels, channels).to(device)
     optimizer = torch.optim.AdamW(net.parameters(), lr=.001, weight_decay=.01)
     path = output / (name + ".pt")

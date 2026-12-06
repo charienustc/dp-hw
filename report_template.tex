@@ -1,96 +1,132 @@
-\documentclass[UTF8,11pt,a4paper]{ctexart}
-\usepackage[top=20mm,bottom=20mm,left=23mm,right=23mm]{geometry}
-\usepackage{booktabs,tabularx,array,graphicx,amsmath,xcolor,tikz,hyperref,fancyhdr}
-\usetikzlibrary{positioning,arrows.meta}
-\definecolor{ink}{HTML}{153343}
-\definecolor{accent}{HTML}{126B69}
-\definecolor{wash}{HTML}{EAF3F2}
-\hypersetup{colorlinks=true,urlcolor=accent,linkcolor=accent,pdftitle={垃圾短信识别}}
-\pagestyle{fancy}\fancyhf{}\setlength{\headheight}{15pt}
-\fancyhead[L]{\small 深度学习实践}\fancyhead[R]{\small 中文垃圾短信识别}
+% !TeX program = xelatex
+% UTF-8. Compile twice with XeLaTeX. All figures and plot coordinates are embedded.
+\documentclass[UTF8,fontset=fandol,a4paper,11pt]{ctexart}
+\usepackage[left=24mm,right=24mm,top=23mm,bottom=22mm,headheight=15pt]{geometry}
+\usepackage{amsmath,booktabs,tabularx,array,xcolor,caption,fancyhdr,tikz,pgfplots,hyperref}
+\usetikzlibrary{arrows.meta,positioning}
+\pgfplotsset{compat=1.18}
+\definecolor{ink}{HTML}{20323E}
+\definecolor{teal}{HTML}{176465}
+\definecolor{rust}{HTML}{964F2C}
+\definecolor{grid}{HTML}{D9E1E2}
+\hypersetup{colorlinks=true,urlcolor=teal,linkcolor=ink,citecolor=teal,pdftitle={垃圾短信识别}}
+\urlstyle{same}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[R]{\small 垃圾短信识别}
 \fancyfoot[C]{\small\thepage}
-\setlength{\parindent}{2em}\setlength{\parskip}{4pt}
-\ctexset{section={format=\Large\bfseries\color{ink},beforeskip=1ex,afterskip=.5ex},
-subsection={format=\large\bfseries\color{ink},beforeskip=.8ex,afterskip=.4ex}}
-\newcommand{\capline}[1]{\par\smallskip{\small\color{accent}#1}\par}
-\newcommand{\tabhead}{\toprule}
+\renewcommand{\headrulewidth}{0.3pt}
+\ctexset{section={format=\Large\bfseries\color{ink},beforeskip=1.3ex,afterskip=.6ex},
+subsection={format=\large\bfseries\color{ink},beforeskip=1ex,afterskip=.45ex}}
+\captionsetup{font=small,labelfont=bf,labelsep=quad,skip=4pt}
+\setlength{\parskip}{.32em}\setlength{\parindent}{2em}
 \renewcommand{\arraystretch}{1.18}
+\newcommand{\smallhead}[1]{\par\noindent\textbf{#1}\quad}
+\newcommand{\percent}{\%}
 \begin{document}
-\noindent{\small\color{accent}《深度学习实践》大作业 \quad 基础题 2}\par
-{\Huge\bfseries\color{ink}垃圾短信识别}\par
-{\large 字符级卷积网络在中文短信上的模板分组评估}\par
-\noindent @@IDENTITY@@ \hfill @@DATE@@\par
-\noindent 作业代码仓库\quad @@REPO@@
-\section{研究问题}
-对原始文本学习的字符级 TextCNN，能否识别未在训练及验证集中出现过的短信模板？
-实验以垃圾短信为正类，比较字符 TF-IDF 基线、多尺度卷积和单尺度卷积。
-同时统计正常短信被误拦和垃圾短信被放行的次数。
-@@HEADLINE@@
-\section{数据来源与划分}
-实验使用公开仓库 [1] 中的 \texttt{mudou\_spam.train} 与 \texttt{mudou\_spam.test}。按 UTF-8 读取，以首列为标签，取第二列短信原文作为输入。@@LABELS@@
-原训练文件共 @@TRAINLINES@@ 行，解析时排除 @@TRAINBAD@@ 行。原测试文件共 @@TESTLINES@@ 行，排除 @@TESTBAD@@ 行。数据提供方未在仓库说明中列出采集时段或人群分布。
-\begin{center}\begin{tabular}{lrrrr}\tabhead
-分区 & 短信数 & 正常 & 垃圾 & 模板数\\\midrule
-@@SPLITS@@
-\bottomrule\end{tabular}\end{center}
-\capline{表 1 \quad “未见模板”是原测试集的子集。模板数按各分区内的不同模板键统计。}
-正文做 Unicode NFKC 规范化、英文字母小写及连续空白合并。另生成模板键：以占位符替换网址与连续数字并去除空白，仅用于识别重复和分组。原训练数据中移除 @@CONFLICTGROUPS@@ 组标签冲突模板的 @@CONFLICTROWS@@ 行，再移除 @@DUP@@ 条相同正文。对剩余数据做七折分层分组，固定使用第一折作验证，其余六折作训练。词表仅由训练集建立。
-\par 测试集中有 @@SEEN@@ 条的模板键在训练集或验证集中出现。保留所有有效测试行评价源划分，同时单独评价其余 @@NOVEL@@ 条。这个规则捕捉号码和网址变化，对同义改写、品牌替换等近重复仍可能漏检。
-\newpage
-\section{模型结构与实验条件}
-\subsection{传统基线}
-按字符取连续 1 至 3 元组，对词频作次线性缩放，用逆文档频率加权并作 L2 归一化。保留至少出现在两篇训练短信中的特征（共 @@FEATURES@@ 项），由逻辑回归学习垃圾类分数，使用 L2 正则、$C=4$、liblinear 求解器，最多迭代 500 次。
-\subsection{字符级 TextCNN}
-沿用 Kim [2] 的并行卷积与全局最大池化思路。本实现以汉字、字母和标点等字符为基本单元，嵌入从随机值训练。训练集中出现至少两次的字符有 @@VOCAB@@ 个，另设未知字符和填充标记。序列宽度取训练集长度的第 95 百分位向上取整，限制于 8 至 256 字符，最终为 @@WIDTH@@。超长短信截取前段；池化时屏蔽填充位置。
+\thispagestyle{plain}
 \begin{center}
-\begin{tikzpicture}[node distance=3mm and 7mm,>=Stealth,
-box/.style={draw=accent,rounded corners=2pt,fill=wash,align=center,inner sep=5pt,font=\small},
-edge/.style={->,thick,color=accent}]
-\node[box](a){字符序列};\node[box,right=of a](b){64 维\\嵌入};
-\node[box,right=of b](c){长度 3 的卷积};
-\node[box,above=of c](d){长度 2 的卷积};\node[box,below=of c](e){长度 5 的卷积};
-\node[box,right=of c](f){ReLU\\各分支最大池化};
-\node[box,right=of f](g){拼接、Dropout\\线性层、Sigmoid};
-\draw[edge](a)--(b);\foreach \x in {c,d,e}{\draw[edge](b.east)--(\x.west);\draw[edge](\x.east)--(f.west);}
-\draw[edge](f)--(g);
-\end{tikzpicture}\end{center}
-\capline{图 1 \quad 各分支有 64 个通道。模型输出一个垃圾类分数，推理时与验证集确定的阈值比较。}
-单尺度消融只使用宽度 3，通道改为 192，使两种模型交给分类层的特征数均为 192。多尺度和单尺度模型分别有 @@MPARAM@@ 与 @@SPARAM@@ 个可训练参数，卷积核宽度差异使参数量略有不同。
-\subsection{训练与选模}
-\noindent\begin{tabularx}{\linewidth}{@{}p{31mm}X@{}}\tabhead
-运行环境 & @@HARDWARE@@\\
-软件 & Python @@PY@@，PyTorch @@TORCH@@，scikit-learn @@SK@@\\
-优化器 & AdamW，学习率 0.001，权重衰减 0.01，批量 64\\
-目标与正则 & 带 logits 的二元交叉熵；分类层前 Dropout 为 0.3\\
-早停 & 最多 @@EPOCHS@@ 轮，以阈值 0.50 的验证 F1 留存最佳权重，连续 4 轮未提升即停止\\
-阈值与种子 & 在验证集从 0.05 到 0.95 按 0.01 搜索，优先最大垃圾类 F1，再优先较少误拦；随机种子 42\\\bottomrule
-\end{tabularx}
-\newpage
-\section{优化过程与对照结果}
-\begin{center}\includegraphics[width=.98\linewidth]{curves.pdf}\end{center}
-\capline{图 2 \quad 左图为训练集平均交叉熵，右图为验证集垃圾类 F1（阈值 0.50）。实心点标记各网络留存的轮次。}
-多尺度模型在第 @@MEB@@ 轮留存，单尺度模型在第 @@SEB@@ 轮留存。冻结权重后分别在验证集选阈值。下表中各方法均使用自己的验证集阈值评估；测试标签仅用于最终统计。
-\begin{center}\small\begin{tabular}{lrrrrrrr}\tabhead
-模型 & 阈值 & 验证 F1 & 准确率 & 精确率 & 召回率 & 测试 F1 & 未见 F1\\\midrule
+{\LARGE\bfseries 垃圾短信识别}\par
+\vspace{2pt}@@IDENTITY@@\qquad @@DATE@@\par
+{\small 作业代码仓库\quad @@REPO@@}
+\end{center}
+
+\smallhead{摘要}促销短信经常只替换金额、号码或网址。若训练和测试样本共享这类模板，整体准确率就很难说明系统能否拦住换了措辞的短信。本实验用同一份中文短信语料训练字符级逻辑回归和两种卷积网络，并按模板是否出现在训练或验证集中拆分测试结果。多尺度 TextCNN 在全部 @@NTEST@@ 条短信上的垃圾类 F1 为 @@FULLF@@\%，在 @@NNOVEL@@ 条未见模板短信上为 @@NOVELF@@\%；线性基线在两组上的 F1 分别为 @@BASEF@@\% 和 @@BASENEW@@\%。两类模型的整体分数接近，识别新模板是这次实验中更突出的困难。
+
+\section{数据来源与划分}
+实验使用公开的中文短信数据集~\cite{data}，根据正文区分正常短信和垃圾短信。训练前统一文本格式并去除重复记录，再按模板划分训练集和验证集，避免同一模板同时出现在两者中。
+
+测试沿用数据集的原有划分。为考察模型识别新话术的能力，另对模板未在训练集或验证集中出现的短信单独评估。
+\section{特征、网络结构与训练方法}
+\subsection{字符线性基线}
+逻辑回归使用长度为 1、2、3 的连续字符片段。例如“免息贷”同时激活“贷”“免息”和“免息贷”等特征，各片段可学到不同权重。保留至少在两条训练短信中出现的片段，用次线性词频和逆文档频率加权，再对每条特征向量做 L2 归一化，共得到 @@FEATURES@@ 个特征。分类器采用 L2 正则、$C=4$，以 liblinear 求解，迭代上限为 500。
+
+\subsection{字符级 TextCNN 与单尺度对照}
+卷积模型沿用 Kim~\cite{kim} 在多个窗口宽度上学习短语特征的思路，将输入单元换为字符。训练集中至少出现两次的字符进入词表（@@VOCAB@@ 个），另设未知字符与填充符。短信长度的训练集第 95 百分位向上取整为 @@WIDTH@@，据此截取每条短信的前 @@WIDTH@@ 个字符，较短的在右侧填充。字符嵌入从随机值学习，维数为 64。
+
+\begin{center}
+\begin{tikzpicture}[>=Stealth,thick,node distance=3mm and 6mm,
+ block/.style={draw=teal,rounded corners=2pt,inner sep=5pt,align=center,font=\small},
+ flow/.style={->,draw=teal}]
+\node[block](i){短信字符\\序列};
+\node[block,right=of i](e){字符嵌入\\$L\times64$};
+\node[block,right=of e](c){宽度 3};
+\node[block,above=of c](u){宽度 2};
+\node[block,below=of c](v){宽度 5};
+\node[block,right=of c](p){ReLU\\最大池化};
+\node[block,right=of p](j){拼接\\192 维};
+\node[block,right=of j](o){线性层\\垃圾类分数};
+\draw[flow](i)--(e);\foreach \x in {u,c,v}{\draw[flow](e.east)--(\x.west);\draw[flow](\x.east)--(p.west);}
+\draw[flow](p)--(j);\draw[flow](j)--(o);
+\end{tikzpicture}
+\captionof{figure}{多尺度 TextCNN。每种宽度使用 64 个卷积核，池化时屏蔽越过真实文本末端的窗口。}
+\end{center}
+设 $h$ 是卷积窗口宽度，$E_{i:i+h-1}$ 为一段连续的字符嵌入。一个卷积核把该段映射为响应，沿序列取最大值：
+\[
+ z_h=\max_{i\in\mathcal V_h}\operatorname{ReLU}
+ \bigl(\langle W_h,E_{i:i+h-1}\rangle+b_h\bigr).
+\]
+$\mathcal V_h$ 包含有效窗口；若整条短信短于卷积核，则保留一个补零窗口。拼接各通道的最大响应后，训练时施加 Dropout，线性层输出经 Sigmoid 得到垃圾类分数。单尺度对照只用宽度 3，通道数增至 192，保持池化后的特征数相同。两网络有 @@MPARAM@@ 和 @@SPARAM@@ 个参数，差异来自卷积核宽度。
+
+\subsection{实验环境与参数}
+\noindent\begin{tabularx}{\linewidth}{@{}lX@{}}\toprule
+运行环境 & @@HARDWARE@@；Python @@PY@@，PyTorch @@TORCH@@，scikit-learn @@SK@@。\\
+训练设置 & AdamW，学习率 0.001，权重衰减 0.01，批量 64，Dropout 0.3；使用带 logits 的二元交叉熵。\\
+选择规则 & 固定种子 42，最多 @@EPOCHS@@ 轮。按阈值 0.50 的验证 F1 保存最佳轮次，连续 4 轮无提升即停止。\\
+\bottomrule\end{tabularx}
+
+\section{训练过程与三组模型对照}
+\noindent 图~\ref{fig:curve} 展示每轮训练损失和验证集垃圾类 F1。多尺度模型在第 @@MEB@@ 轮取得最佳验证 F1（@@BESTM@@\%）。从该轮到训练结束，平均损失从 @@LOSSBEST@@ 变为 @@LOSSEND@@，验证 F1 则变为 @@FEND@@\%。因此最终评估使用留存的权重。单尺度模型留存第 @@SEB@@ 轮。
+
+\begin{center}
+\pgfplotsset{smsaxis/.style={width=.485\linewidth,height=44mm,axis lines=left,tick label style={font=\scriptsize},label style={font=\small},ymajorgrids=true,grid style={color=grid},xtick distance=4,xmin=1,enlarge x limits=.03,xlabel={轮次},scaled ticks=false}}
+\begin{tikzpicture}\begin{axis}[smsaxis,ylabel={训练交叉熵}]
+\addplot[teal,thick] coordinates {@@MULTILOSS@@};
+\addplot[rust,thick,dashed] coordinates {@@SINGLELOSS@@};
+\end{axis}\end{tikzpicture}\hfill
+\begin{tikzpicture}\begin{axis}[smsaxis,ylabel={验证 F1（\%）}]
+\addplot[teal,thick] coordinates {@@MULTIF@@};
+\addplot[rust,thick,dashed] coordinates {@@SINGLEF@@};
+\addplot[teal,only marks,mark=*,mark size=2pt] coordinates {@@MULTIBEST@@};
+\addplot[rust,only marks,mark=square*,mark size=2pt] coordinates {@@SINGLEBEST@@};
+\end{axis}\end{tikzpicture}
+\captionof{figure}{实线为多尺度模型，虚线为单尺度模型。右图标记各自留存的轮次。}\label{fig:curve}
+\end{center}
+
+\smallhead{评价口径}以垃圾短信为正类。误拦是把正常短信判为垃圾（FP），漏检是把垃圾短信放行（FN）。精确率反映拦下的短信中有多少确属垃圾，召回率反映所有垃圾短信中拦住了多少。以二者的调和平均 $F_1=2TP/(2TP+FP+FN)$ 选择模型。
+
+固定模型权重后，在验证集上以 0.01 为步长搜索 0.05 至 0.95 的阈值，选取垃圾类 F1 最高的一项；并列时优先选误拦较少、再选接近 0.50 的阈值。三种模型随后各自固定阈值，在同一测试集上预测。
+
+\begin{center}\captionof{table}{各模型在选定阈值下的结果（除阈值外均为百分数）}\label{tab:metrics}
+{\small\setlength{\tabcolsep}{4pt}\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrrr@{}}\toprule
+& & & \multicolumn{4}{c}{完整测试集} & 未见模板\\
+\cmidrule(lr){4-7} 模型 & 阈值 & 验证 F1 & 准确率 & 精确率 & 召回率 & F1 & F1\\\midrule
 @@SCORES@@
-\bottomrule\end{tabular}\end{center}
-\capline{表 2 \quad 指标为百分数。准确率、精确率、召回率及测试 F1 对应完整有效测试集；末列对应未见模板。}
-@@COMPARE@@
-\subsection{阈值与误拦}
-\begin{center}\small\begin{tabular}{lrrrrr}\tabhead
-多尺度模型设置 & 阈值 & 验证 F1 & 测试误拦数 & 测试漏检数 & 测试 F1\\\midrule
-@@THRESHOLDS@@
-\bottomrule\end{tabular}\end{center}
-\capline{表 3 \quad 比较固定阈值与验证集选定的阈值，使用同一份模型权重。}
-@@TRADEOFF@@
-\newpage
-\section{误差分析与适用范围}
-\begin{center}\includegraphics[height=44mm]{confusion.pdf}\end{center}
-\capline{图 3 \quad 多尺度模型在完整测试集上的混淆矩阵。纵轴为真实类别，横轴为预测类别，单元格为短信条数。}
-@@ERRORS@@
-\par 验证集选择的模型为@@SELECTED@@。报告中的垃圾类分数用于阈值判定，尚未做概率校准。数据中相同含义的模板可能使用不同措辞；外部平台、采集时段和新型话术均需要独立样本验证。本次比较使用一个固定随机种子，模型间的小幅差距还需要重复实验检验。
-\section{来源与实现说明}
-\noindent [1] \href{https://github.com/shaonianruntu/Spam-Message-Classification/tree/cf1352b79498505fcbe05384a208e34866d095c0}{shaonianruntu/Spam-Message-Classification}，数据版本 \texttt{cf1352b}。使用两份语料文件，字段含义参考同版本仓库示例。训练清洗、分组、建模和预测程序为本项目编写。\par
-\noindent [2] Yoon Kim. \href{https://aclanthology.org/D14-1181/}{Convolutional Neural Networks for Sentence Classification}. EMNLP, 2014. 参考网络设计。本实验编写了字符级输入、填充掩码和等输出维度的消融。\par
-\noindent [3] 调用 \href{https://scikit-learn.org/stable/}{scikit-learn} 的向量化、逻辑回归、分组和评估 API；通过 \href{https://pytorch.org/}{PyTorch} 实现网络与训练。结果文件记录数据 SHA-256、训练记录、预测阈值以及各集合的混淆矩阵。
+\bottomrule\end{tabular*}}\end{center}
+
+\smallhead{卷积宽度的收益}多尺度相对单尺度在完整测试集和未见模板上的 F1 差分别为 @@DELTAALL@@ 和 @@DELTANEW@@ 个百分点。两者使用相同维度的分类输入，结果支持在本次划分中保留多种卷积宽度，但单次训练无法量化不同种子下的波动。
+
+\smallhead{与线性基线的分歧}按验证 F1 选出的模型是@@SELECTED@@。逐条对照多尺度模型与逻辑回归：两者共同判错 @@BOTHWRONG@@ 条，仅多尺度判对 @@ONLYMULTI@@ 条，仅逻辑回归判对 @@ONLYBASE@@ 条。两者测试 F1 接近，但出错对象并不完全重合。
+
+\section{模板重叠、误拦与漏检}
+\noindent 表~\ref{tab:errors} 将同一个多尺度模型的预测按模板键拆开。未见模板样本占测试集 @@NEWSHARE@@\%，却包含 @@ERRTOTAL@@ 次错误中的 @@ERRNEW@@ 次。这解释了为何完整测试集的 F1 高于未见模板子集。这里的“未见”只对本实验的模板键成立。
+
+\begin{center}\captionof{table}{按模板是否出现在训练或验证集，分解多尺度模型的混淆矩阵}\label{tab:errors}
+{\small\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrr@{}}\toprule
+范围 & 正常放行 & 正常误拦 & 垃圾漏检 & 垃圾拦截 & 误拦率 & 漏检率\\\midrule
+@@GROUPS@@
+\bottomrule\end{tabular*}}\end{center}
+
+\smallhead{阈值的代价}@@THRESHOLDTEXT@@
+\smallhead{两个错例}@@ERRORS@@
+
+\section{结论与适用范围}
+字符级多尺度卷积在本次实验中优于单尺度对照，线性基线同样具有竞争力。以原测试划分估计效果时，大量曾出现的模板会提高整体分数；若目标是识别新话术，应同时报告未见模板上的误拦率和漏检率。此次数据没有区分广告与诈骗两种子类，也没有独立的跨平台或跨时间测试，因此这些指标只能描述当前语料的二分类表现。
+
+\smallhead{复现与实现范围}仓库中的 \texttt{download.py} 校验语料 SHA-256，\texttt{experiment.py} 生成划分行号、逐条预测与三组模型的结果。数据文件及字段说明来自文献~\cite{data}；分组、训练、评估和推理代码为本项目编写，分别调用 scikit-learn 和 PyTorch 的公开接口。卷积结构参考文献~\cite{kim}，字符嵌入、填充掩码与单尺度对照在本项目中实现。
+
+\begingroup\small
+\begin{thebibliography}{9}\setlength{\itemsep}{0pt}
+\bibitem{data} shaonianruntu. \href{https://github.com/shaonianruntu/Spam-Message-Classification/tree/cf1352b79498505fcbe05384a208e34866d095c0}{Spam-Message-Classification}，提交 \texttt{cf1352b}。使用 \texttt{mudou\_spam.train} 与 \texttt{mudou\_spam.test}；字段解析参考该版本的 \texttt{sklearn} 分类示例。
+\bibitem{kim} Kim, Y. \href{https://aclanthology.org/D14-1181/}{Convolutional Neural Networks for Sentence Classification}. EMNLP, 2014, pp.\ 1746--1751.
+\end{thebibliography}\endgroup
 \end{document}
