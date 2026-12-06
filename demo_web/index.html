@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>垃圾短信识别 · 本地演示</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/demo.css">
+  <script src="/demo.js" defer></script>
+</head>
+<body>
+  <header class="mast">
+    <div class="shell mast-inner">
+      <a class="brand" href="#detect"><span class="envelope" aria-hidden="true"></span>短信识别系统</a>
+      <nav aria-label="页面导航"><a href="#detect">短信检测</a><a href="#evaluation">测试集对照</a></nav>
+    </div>
+  </header>
+  <main class="shell">
+    <section id="detect" aria-labelledby="title">
+      <h1 id="title">垃圾短信识别</h1>
+      <p class="intro">输入一条短信，比较同一个融合模型在两种训练方案下的判断。</p>
+      <div class="workspace">
+        <form id="form" class="editor">
+          <div class="line"><label for="sms">短信正文</label><button type="button" class="quiet" id="clear">清空</button></div>
+          <textarea id="sms" rows="4" placeholder="粘贴或输入短信正文…" aria-describedby="count" required>明天下午三点开组会，记得带上实验记录。</textarea>
+          <div class="count" id="count"></div>
+          <fieldset class="examples"><legend>试用样例</legend>
+            <button type="button" data-sample="明天下午三点开组会，记得带上实验记录。">组会通知</button>
+            <button type="button" data-sample="今晚全场五折，点击领取优惠券，下单再减二十元！">限时促销</button>
+            <button type="button" data-sample="【取件通知】您的包裹已到校内驿站，请凭取件码至前台领取。">快递取件</button>
+          </fieldset>
+          <button type="submit" class="run" id="run">检测短信 <span aria-hidden="true">→</span></button>
+          <p id="status" role="status"></p>
+        </form>
+        <section class="results" aria-labelledby="results-title" aria-live="polite">
+          <h2 id="results-title">模型判断</h2>
+          <div class="comparison">
+            <article class="model final">
+              <h3>混合训练</h3>
+              <p class="verdict">等待读取</p>
+              <dl><div><dt>垃圾类分数</dt><dd class="score">—</dd></div><div><dt>判定阈值</dt><dd class="threshold">—</dd></div></dl>
+              <div class="meter" aria-hidden="true"><i></i><b hidden></b></div>
+            </article>
+            <article class="model original">
+              <h3>单语料训练</h3>
+              <p class="verdict">等待读取</p>
+              <dl><div><dt>垃圾类分数</dt><dd class="score">—</dd></div><div><dt>判定阈值</dt><dd class="threshold">—</dd></div></dl>
+              <div class="meter" aria-hidden="true"><i></i><b hidden></b></div>
+            </article>
+          </div>
+          <p class="legend"><span aria-hidden="true"></span>分数达到阈值时，模型判为垃圾短信。</p>
+        </section>
+      </div>
+    </section>
+    <section id="evaluation" aria-labelledby="evaluation-title">
+      <div class="evaluation-header"><h2 id="evaluation-title">测试集对照</h2><p id="population">正在读取实验记录…</p></div>
+      <div class="table-wrap"><table>
+        <thead><tr><th scope="col">训练方案</th><th scope="col">垃圾类 F1</th><th scope="col">误拦正常短信</th><th scope="col">漏检垃圾短信</th></tr></thead>
+        <tbody id="metrics"></tbody>
+      </table></div>
+    </section>
+  </main>
+</body>
+</html>
