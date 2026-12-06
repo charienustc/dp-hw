@@ -1,6 +1,11 @@
 __pycache__/
 *.py[cod]
-data/mudou_spam.*
-data/external/
-artifacts/
-report/
+/data/
+/artifacts/
+/report/
+
+# Local output from compiling the tracked report templates with XeLaTeX.
+*.aux
+*.log
+*.out
+*.synctex.gz
