@@ -130,7 +130,6 @@
 
 这些结果的适用范围取决于语料的来源。原测试集已用于早期错误分析，第二批留测模板虽未参与训练或模型选择，仍与补充训练样本来自同一公开库。两个公开库的采集人群和时间可能重叠，按模板去重也可能保留同义改写。数据只区分正常短信和垃圾短信，因此无法单独估计诈骗短信的召回率。
 
-本项目编写了数据分组、训练、融合、评测和推理代码。主语料仓库的示例用于核对字段和标签，第二份语料仓库提供带标签的短信。逻辑回归和卷积网络分别调用 scikit-learn 和 PyTorch。MacBERT 的编码器和分词器来自 Transformers，二分类微调与模型选择流程由本项目实现。图表由 \LaTeX{} 根据实验记录生成。
 \begingroup\footnotesize
 \begin{thebibliography}{9}\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}
 \bibitem{primary} shaonianruntu. \href{https://github.com/shaonianruntu/Spam-Message-Classification/tree/cf1352b79498505fcbe05384a208e34866d095c0}{Spam-Message-Classification}，语料与字段说明，版本 \texttt{cf1352b}。
