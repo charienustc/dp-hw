@@ -3,8 +3,13 @@ __pycache__/
 /data/
 /artifacts/
 /report/
+/build_report.py
+/report_results.py
+/report_template.tex
+/report_enhanced.tex
+/report_device.tex
 
-# Local output from compiling the tracked report templates with XeLaTeX.
+# Local XeLaTeX output.
 *.aux
 *.log
 *.out
