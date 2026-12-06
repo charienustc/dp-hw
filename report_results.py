@@ -69,6 +69,7 @@ def device_section(final, models):
                   LRFP=a["fp"], LRFN=a["fn"], BLENDFP=b["fp"], BLENDFN=b["fn"])
     for prefix, model in (("LR", linear), ("BLEND", blend)):
         values[prefix + "DISK"] = f"{model['bytes']/2**20:.2f}"
+        values[prefix + "RSS"] = f"{model['budgets']['1']['rss_bytes']/2**20:.1f}"
         values[prefix + "START"] = f"{model['budgets']['1']['first_ms']/1000:.2f}"
     section = (ROOT / "report_device.tex").read_text(encoding="utf-8")
     return re.sub(r"@@([A-Z]+)@@", lambda m: str(values[m[1]]), section)
